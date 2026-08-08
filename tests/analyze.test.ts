@@ -217,6 +217,30 @@ describe("analyze", () => {
     expect(policy?.score).toBe(0);
   });
 
+  it("judges the meta description at both ends of the range", () => {
+    const describedAs = (content: string) =>
+      analyze(
+        snapshot({
+          html: `<html lang="nl"><head><title>Een titel die lang genoeg is</title><meta name="description" content="${content}"></head><body><h1>Kop</h1></body></html>`,
+        }),
+      )
+        .categories.flatMap((c) => c.findings)
+        .find((f) => f.id === "meta-description")!;
+
+    const good = describedAs(
+      "Een beschrijving van precies de juiste lengte die de pagina in één volledige zin samenvat.",
+    );
+    expect(good.verdict).toBe("pass");
+
+    expect(describedAs("Te kort.").verdict).toBe("warn");
+
+    // A 341-character description, the length that prompted this check.
+    const long = describedAs("Woord ".repeat(57));
+    expect(long.detail).toMatch(/34\d tekens/);
+    expect(long.verdict).toBe("warn");
+    expect(long.advice).toBeDefined();
+  });
+
   it("treats a noindex header as a blocking problem", () => {
     const report = analyze(
       snapshot({

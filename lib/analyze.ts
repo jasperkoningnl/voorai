@@ -298,14 +298,25 @@ function buildComprehension(facts: HtmlFacts): CategoryResult {
       id: "meta-description",
       title: "Meta description",
       weight: 2,
-      score: !facts.metaDescription ? 0.2 : descLength < 50 ? 0.6 : 1,
+      // Both ends matter: too short says nothing, and past roughly 200 tekens
+      // it stops being a summary and becomes a paragraph a model has to
+      // condense itself — which is exactly the work you were saving it.
+      score: !facts.metaDescription
+        ? 0.2
+        : descLength < 50
+          ? 0.6
+          : descLength > 200
+            ? 0.7
+            : 1,
       detail: facts.metaDescription
         ? `"${truncate(facts.metaDescription, 100)}" (${descLength} tekens).`
         : "Geen meta description gevonden.",
       advice: facts.metaDescription
         ? descLength < 50
           ? "Kort. Eén volledige zin die de pagina samenvat werkt beter dan een paar losse woorden."
-          : undefined
+          : descLength > 200
+            ? "Dit is een alinea, geen samenvatting. Een model moet hem alsnog zelf indikken — precies het werk dat je hem uit handen wilde nemen. Twee zinnen die de pagina dekken zijn bruikbaarder dan vijf die hem uitventen."
+            : undefined
         : "Modellen gebruiken dit als kant-en-klare samenvatting. Zonder description moeten ze er zelf één verzinnen uit je HTML, en dan bepalen zij hoe je pagina omschreven wordt.",
       snippet: facts.metaDescription
         ? undefined
